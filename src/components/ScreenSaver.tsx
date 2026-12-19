@@ -26,6 +26,8 @@ interface ScreenSaverProps {
   photoDirectory?: string;
   photoInterval?: number;
   photoTransition?: PhotoTransition;
+  showWeather?: boolean;
+  weatherText?: string;
   /**
    * Wake immediately and stay awake. An intercom call sets this while it is
    * ringing, outgoing, or connected. Clearing it restarts the idle timer.
@@ -42,14 +44,17 @@ type DisplayScreenSaverSettings = Pick<
   | 'photoDirectory'
   | 'photoInterval'
   | 'photoTransition'
+  | 'showWeatherOnPhotos'
 >;
 
 /** Same display settings on the main dashboard and on Kid Display. */
 export function DisplayScreenSaver({
   settings,
+  weatherText,
   suppressed = false,
 }: {
   settings: DisplayScreenSaverSettings;
+  weatherText?: string;
   suppressed?: boolean;
 }) {
   return (
@@ -58,6 +63,8 @@ export function DisplayScreenSaver({
       dimTimeoutMin={settings.dimTimeout}
       screenSaverTimeoutMin={settings.screenSaverTimeout}
       mode={settings.screenSaverMode}
+      showWeather={settings.showWeatherOnPhotos}
+      weatherText={weatherText}
       photoDirectory={settings.photoDirectory}
       photoInterval={settings.photoInterval}
       photoTransition={settings.photoTransition}
@@ -74,6 +81,8 @@ export function ScreenSaver({
   photoDirectory,
   photoInterval = 30,
   photoTransition = 'fade',
+  showWeather = false,
+  weatherText,
   suppressed = false,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
@@ -183,6 +192,7 @@ export function ScreenSaver({
   }
 
   const visibleMode = showPhotos ? requestedMode : 'clock';
+  const photoWeather = visibleMode === 'photos_clock' && showWeather && weatherText;
 
   return (
     <div
@@ -201,12 +211,18 @@ export function ScreenSaver({
       )}
       {showClock && (
         <div
-          className="screensaver-clock"
+          className={`screensaver-clock${photoWeather ? ' screensaver-clock--weather' : ''}`}
           data-testid="screensaver-clock"
-          style={{ left: `${position.x}%`, top: `${position.y}%` }}
+          style={{
+            left: `${position.x}%`,
+            top: `${position.y}%`,
+            // Move within the space left after accounting for the entire clock and weather.
+            transform: photoWeather ? `translate(-${position.x}%, -${position.y}%)` : undefined,
+          }}
         >
           <div className="screensaver-time">{format(now, 'h:mm')}</div>
           <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
+          {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
         </div>
       )}
     </div>

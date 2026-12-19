@@ -7,6 +7,7 @@ import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
 import { useFamily } from './hooks/useFamily';
 import { useWeather } from './hooks/useWeather';
+import { photoWeatherText } from './types/weather-icons';
 import { useChores } from './hooks/useChores';
 import { useChorePrivileges } from './hooks/useChorePrivileges';
 import { Clock } from './components/Clock';
@@ -314,7 +315,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     }
   }, [localCal, deleteHaEvent, guest.active]);
 
-  const { weather } = useWeather(client);
+  const { weather, error: weatherError } = useWeather(client);
+  const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
   const musicOn = musicFeatureEnabled(settings.hiddenTabs);
   const {
@@ -968,7 +970,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
         )}
         <IntercomCall onActivityChange={onIntercomActivity} />
         {nightMode}
-        <DisplayScreenSaver settings={settings} suppressed={intercomActive || focusSettingsOpen} />
+        <DisplayScreenSaver settings={settings} weatherText={weatherText} suppressed={intercomActive || focusSettingsOpen} />
       </I18nContext.Provider>
     );
   }
@@ -1112,6 +1114,8 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           <WeatherView />
         ) : activeView === 'photos' ? (
           <PhotoFrame
+            showWeather={settings.showWeatherOnPhotos}
+            weatherText={weatherText}
             intervalSeconds={settings.photoInterval}
             photoDirectory={settings.photoDirectory}
             musicPlayer={musicOn ? music.activePlayer : null}
@@ -1285,7 +1289,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
       <IntercomCall onActivityChange={onIntercomActivity} />
       {/* Screen saver / dim mode */}
       {nightMode}
-      <DisplayScreenSaver settings={settings} suppressed={intercomActive} />
+      <DisplayScreenSaver settings={settings} weatherText={weatherText} suppressed={intercomActive} />
 
       {/* Demo indicator — only show outside of add-on ingress */}
       {!connected && !isHaManaged && !demoMode && (
