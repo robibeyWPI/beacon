@@ -7,7 +7,7 @@ import { choreDayKey } from '../api/date-keys';
 import { useTickingNow } from './useLocalCalendarDay';
 import { Chore, ChoreCompletion, Streak, MemberEarnings, UNCREDITED_MEMBER_ID } from '../types/family';
 
-export function useChores() {
+export function useChores(chartDay?: string) {
   const resetTime = useSyncExternalStore(subscribeChoreResetTime, getChoreResetTime, getChoreResetTime);
   const weekStartsOn = useSyncExternalStore(subscribeChoreWeekStart, getChoreWeekStart, getChoreWeekStart);
   const store = useMemo(() => new FamilyStore(), []);
@@ -48,10 +48,10 @@ export function useChores() {
     [completions, resetTime, today],
   );
 
-  const statusFor = useCallback((chore: Chore, memberId: string | null) => {
+  const statusFor = useCallback((chore: Chore, memberId: string | null, day = today) => {
     return choreDayStatus({
       chore,
-      choreDay: today,
+      choreDay: day,
       completions,
       memberId,
       timeZone: null,
@@ -170,9 +170,9 @@ export function useChores() {
   );
 
   const chartChores = useMemo(() => chores.filter((chore) => {
-    if (chore.assigned_to.length === 0) return statusFor(chore, null).state !== 'retired';
-    return chore.assigned_to.some((memberId) => statusFor(chore, memberId).state !== 'retired');
-  }), [chores, statusFor]);
+    if (chore.assigned_to.length === 0) return statusFor(chore, null, chartDay).state !== 'retired';
+    return chore.assigned_to.some((memberId) => statusFor(chore, memberId, chartDay).state !== 'retired');
+  }), [chores, statusFor, chartDay]);
 
   const getEarningsForPeriod = useCallback(
     async (startDate: string, endDate: string): Promise<MemberEarnings[]> => {

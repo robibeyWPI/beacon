@@ -76,6 +76,7 @@ const COPY = {
   advancedDashboard: { labelKey: 'settings.appearance.advancedDashboardLabel', descriptionKey: 'settings.appearance.advancedDashboardSublabel' },
   screenSaverEnabled: { labelKey: 'settings.display.screenSaverLabel', descriptionKey: 'settings.display.screenSaverSublabel' },
   screenSaverMode: { labelKey: 'settings.display.screenSaverModeLabel', descriptionKey: 'settings.display.screenSaverModeSublabel' },
+  dimEnabled: { labelKey: 'settings.display.dimLabel', descriptionKey: 'settings.display.dimSublabel' },
   dimTimeout: { labelKey: 'settings.display.dimAfterLabel', descriptionKey: 'settings.display.dimAfterSublabel', unit: 'minutes' },
   screenSaverTimeout: { labelKey: 'settings.display.screenSaverAfterLabel', descriptionKey: 'settings.display.screenSaverAfterSublabel', unit: 'minutes' },
   alwaysOnDisplay: { labelKey: 'settings.display.alwaysOnLabel', descriptionKey: 'settings.display.alwaysOnSublabel' },
@@ -180,7 +181,7 @@ function read(rel) {
 }
 
 function parseFlatBlock(yaml, blockName) {
-  const lines = yaml.split('\n');
+  const lines = yaml.split(/\r?\n/);
   let inBlock = false;
   const out = {};
   for (const line of lines) {

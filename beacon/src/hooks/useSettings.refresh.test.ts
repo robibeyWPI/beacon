@@ -103,6 +103,19 @@ describe('useSettings visibility refresh', () => {
     vi.useRealTimers();
   });
 
+  it('preserves the old master switch unless dimming was explicitly configured', async () => {
+    store.setCurrent({ screenSaverEnabled: false });
+    const { result } = renderHook(() => useSettings());
+    await untilLoaded(result);
+    expect(result.current.settings.dimEnabled).toBe(false);
+    act(() => result.current.importSettings('{"screenSaverEnabled":false,"dimEnabled":true}'));
+    expect(result.current.settings.dimEnabled).toBe(true);
+    act(() => result.current.importSettings('{"screenSaverEnabled":true,"dimEnabled":false}'));
+    expect(result.current.settings.dimEnabled).toBe(false);
+    act(() => result.current.resetSettings());
+    expect(result.current.settings.dimEnabled).toBe(true);
+  });
+
   it('does not revert a newer edit when a visibility refresh returns while its save is in flight', async () => {
     const { result } = renderHook(() => useSettings());
     await untilLoaded(result);

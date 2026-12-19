@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { androidShellMarkerPresent } from '../native/android-shell';
 import { useTheme } from '../hooks/useTheme';
 import {
   Settings as SettingsIcon,
@@ -322,6 +323,7 @@ export function SettingsView({
   onEnterFocusMode,
 }: SettingsViewProps) {
   const { t } = useTranslation();
+  const androidShell = androidShellMarkerPresent();
   const { setTheme: applyTheme } = useTheme();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => demoSettingsSection('general'));
   const [editingMember, setEditingMember] = useState<string | null>(null);
@@ -2078,6 +2080,7 @@ export function SettingsView({
             <div className="settings-row-sublabel">{t('settings.display.screenSaverSublabel')}</div>
           </div>
           <Toggle
+            ariaLabel={t('settings.display.screenSaverLabel')}
             checked={settings.screenSaverEnabled}
             onChange={(v) => onUpdateSettings({ screenSaverEnabled: v })}
           />
@@ -2102,19 +2105,6 @@ export function SettingsView({
             </div>
             <div className="settings-row">
               <div>
-                <div className="settings-row-label">{t('settings.display.dimAfterLabel')}</div>
-                <div className="settings-row-sublabel">{t('settings.display.dimAfterSublabel')}</div>
-              </div>
-              <Slider
-                value={settings.dimTimeout}
-                min={1}
-                max={30}
-                unit=" min"
-                onChange={(v) => onUpdateSettings({ dimTimeout: v })}
-              />
-            </div>
-            <div className="settings-row">
-              <div>
                 <div className="settings-row-label">{t('settings.display.screenSaverAfterLabel')}</div>
                 <div className="settings-row-sublabel">{t('settings.display.screenSaverAfterSublabel')}</div>
               </div>
@@ -2129,16 +2119,44 @@ export function SettingsView({
             </div>
           </>
         )}
+        <div className="settings-row">
+          <div>
+            <div className="settings-row-label">{t('settings.display.dimLabel')}</div>
+            <div className="settings-row-sublabel">{t('settings.display.dimSublabel')}</div>
+          </div>
+          <Toggle
+            ariaLabel={t('settings.display.dimLabel')}
+            checked={settings.dimEnabled}
+            onChange={(v) => onUpdateSettings({ dimEnabled: v })}
+          />
+        </div>
+        {settings.dimEnabled && (
+          <div className="settings-row">
+            <div>
+              <div className="settings-row-label">{t('settings.display.dimAfterLabel')}</div>
+              <div className="settings-row-sublabel">{t('settings.display.dimAfterSublabel')}</div>
+            </div>
+            <Slider
+              value={settings.dimTimeout}
+              min={1}
+              max={30}
+              unit=" min"
+              onChange={(v) => onUpdateSettings({ dimTimeout: v })}
+            />
+          </div>
+        )}
       </div>
 
       <div className="settings-group">
         <div className="settings-row">
           <div>
             <div className="settings-row-label">{t('settings.display.alwaysOnLabel')}</div>
-            <div className="settings-row-sublabel">{t('settings.display.alwaysOnSublabel')}</div>
+            <div className="settings-row-sublabel">{t(androidShell ? 'settings.display.androidAlwaysOn' : 'settings.display.alwaysOnSublabel')}</div>
           </div>
           <Toggle
-            checked={settings.alwaysOnDisplay}
+            ariaLabel={t('settings.display.alwaysOnLabel')}
+            disabled={androidShell}
+            checked={androidShell || settings.alwaysOnDisplay}
             onChange={(v) => onUpdateSettings({ alwaysOnDisplay: v })}
           />
         </div>

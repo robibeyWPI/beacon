@@ -36,6 +36,8 @@ export interface ViewRangeInput {
   activeView: string;
   /** Day the Dashboard is showing. Ignored for the calendar view. */
   dashboardDate: Date;
+  /** Classic and customizable dashboards can show the next seven days. */
+  includeDashboardWeek?: boolean;
   /** Week the calendar view is showing. Ignored while the Dashboard is active. */
   visibleWeekStart: Date;
   weekStartsOn: 0 | 1;
@@ -80,9 +82,12 @@ export function monthEventRange(gridStart: Date): EventRange {
  */
 export function rangesForView(input: ViewRangeInput): EventRange[] {
   if (input.activeView === 'dashboard') {
-    return [weekEventRange(
-      startOfWeek(startOfDay(input.dashboardDate), { weekStartsOn: input.weekStartsOn }),
-    )];
+    const start = startOfWeek(input.dashboardDate, { weekStartsOn: input.weekStartsOn });
+    const range = weekEventRange(start);
+    // Even the last day of the selected week needs seven more days. Keep
+    // one cache key for the entire week as the user moves between days.
+    if (input.includeDashboardWeek) range.endMs = addDays(start, 14).getTime();
+    return [range];
   }
   if (
     input.activeView === 'calendar'

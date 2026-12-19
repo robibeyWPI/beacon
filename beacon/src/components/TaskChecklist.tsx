@@ -8,6 +8,7 @@ interface TaskChecklistProps {
   completedIds: Set<string>;
   onToggle: (choreId: string) => void;
   members?: FamilyMember[];
+  readOnly?: boolean;
   /** Chore ids whose latest completion was checked off by a guest. */
   guestCheckedIds?: ReadonlySet<string>;
 }
@@ -38,7 +39,7 @@ function AssigneeBadges({ chore, members }: { chore: Chore; members: FamilyMembe
   );
 }
 
-export function TaskChecklist({ chores, completedIds, onToggle, members = [], guestCheckedIds }: TaskChecklistProps) {
+export function TaskChecklist({ chores, completedIds, onToggle, members = [], guestCheckedIds, readOnly = false }: TaskChecklistProps) {
   const { t } = useTranslation();
   const [animatingId, setAnimatingId] = useState<string | null>(null);
 
@@ -59,7 +60,7 @@ export function TaskChecklist({ chores, completedIds, onToggle, members = [], gu
   if (chores.length === 0) {
     return (
       <div className="task-checklist-empty">
-        {t('taskChecklist.empty')}
+        {t(readOnly ? 'dashboard.nothingScheduledThisDay' : 'taskChecklist.empty')}
       </div>
     );
   }
@@ -79,6 +80,7 @@ export function TaskChecklist({ chores, completedIds, onToggle, members = [], gu
           <button
             type="button"
             className={`task-checkbox ${animatingId === chore.id ? 'task-checkbox--completing' : ''}`}
+            disabled={readOnly}
             onClick={() => handleToggle(chore.id)}
             aria-label={t('taskChecklist.complete', { name: chore.name })}
           >
@@ -96,6 +98,7 @@ export function TaskChecklist({ chores, completedIds, onToggle, members = [], gu
           <button
             type="button"
             className="task-checkbox task-checkbox--checked"
+            disabled={readOnly}
             onClick={() => handleToggle(chore.id)}
             aria-label={t('taskChecklist.undo', { name: chore.name })}
           >

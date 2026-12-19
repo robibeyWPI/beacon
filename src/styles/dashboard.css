@@ -552,6 +552,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.task-checkbox:disabled {
+  cursor: default;
+}
+
 .task-checkbox-box {
   width: 22px;
   height: 22px;

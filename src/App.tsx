@@ -6,6 +6,7 @@ import { useCalendarEvents, CalendarNotSupportedError } from './hooks/useCalenda
 import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
 import { useFamily } from './hooks/useFamily';
+import { useScreenWakeLock } from './hooks/useScreenWakeLock';
 import { useWeather } from './hooks/useWeather';
 import { photoWeatherText } from './types/weather-icons';
 import { useChores } from './hooks/useChores';
@@ -67,6 +68,7 @@ import { filterCalendarsForGuest, filterEventsForGuest, guestCanSee, guestMayMut
 import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } from './display/checklist-completion';
 import { ToastHost } from './components/ToastHost';
 import { useGuestMode } from './hooks/useGuestMode';
+import { localDayKey } from './api/date-keys';
 import { attachDirectHaClient } from './api/home-sensor-stream';
 import { attachPhotoClient } from './api/photos';
 import { DEMO_CALENDARS, DEMO_EVENTS } from './demo/fixtures';
@@ -214,6 +216,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
     importSettings,
     clearLocalStorage,
   } = useSettings();
+  useScreenWakeLock(settings.alwaysOnDisplay);
   const fontStatus = useAppliedFonts(settings.headingFont, settings.bodyFont);
   const guest = useGuestMode(settings.guestTimeoutHours, settings.guestPin);
 
@@ -319,20 +322,6 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const weatherText = weatherError ? undefined : photoWeatherText(weather, t);
   const music = useMusic(client, connected, settings.musicDefaultPlayer);
   const musicOn = musicFeatureEnabled(settings.hiddenTabs);
-  const {
-    chores,
-    chartChores,
-    completions,
-    loaded: choresLoaded,
-    completeChore,
-    uncompleteChore,
-    refresh: refreshChores,
-  } = useChores();
-
-  useChorePrivileges(members, chores, familyLoaded && choresLoaded);
-
-  const dashboardTasks = useDashboardTasks(connected, settings.groceryListIds);
-
   // Apply theme at App level so it stays active regardless of which view is shown.
   // Night mode forces the dark theme without rewriting the saved theme id.
   const nightSchedule = useMemo(() => ({
@@ -467,19 +456,38 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   const calendarToday = useLocalCalendarDay();
   const [dashboardDate, setDashboardDate] = useFollowToday();
 
+  // Only the dashboard browses task dates. Today still honors the chore reset time.
+  const taskDate = activeView === 'dashboard' ? localDayKey(dashboardDate) : undefined;
+  const browsingDay = dashboardDate.getTime() === calendarToday.getTime() ? undefined : taskDate;
+  const {
+    chores,
+    chartChores,
+    completions,
+    loaded: choresLoaded,
+    completeChore,
+    uncompleteChore,
+    refresh: refreshChores,
+  } = useChores(browsingDay);
+
+  useChorePrivileges(members, chores, familyLoaded && choresLoaded);
+
+  const dashboardTasks = useDashboardTasks(connected, settings.groceryListIds, taskDate);
+
   // Which windows to load. The calendar week follows visibleWeekStart; the
   // month grid follows visibleMonthStart (including adjacent-month days);
   // the dashboard follows dashboardDate.
+  const includeDashboardWeek = settings.dashboardLayout === 'classic' || settings.advancedDashboard;
   const eventRanges = useMemo(
     () => rangesForView({
       activeView,
       dashboardDate,
+      includeDashboardWeek,
       visibleWeekStart,
       weekStartsOn: settings.weekStartsOn,
       calendarLayout,
       visibleMonthStart,
     }),
-    [activeView, dashboardDate, visibleWeekStart, settings.weekStartsOn, calendarLayout, visibleMonthStart],
+    [activeView, dashboardDate, includeDashboardWeek, visibleWeekStart, settings.weekStartsOn, calendarLayout, visibleMonthStart],
   );
   const eventRangeKey = eventRanges.map((range) => `${range.startMs}:${range.endMs}`).join('|');
   const eventRangesRef = useRef(eventRanges);
@@ -773,10 +781,11 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   // as the Chores screen. An unassigned guest check-off has no member.
   const checklistScope = useMemo(() => ({
     chores: chartChores,
+    choreDay: browsingDay,
     members,
     completions,
     guestActive: guest.active,
-  }), [chartChores, members, completions, guest.active]);
+  }), [chartChores, browsingDay, members, completions, guest.active]);
   const completedChoreIds = useMemo(
     () => checklistCompletedIds(checklistScope),
     [checklistScope],
@@ -1093,6 +1102,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
           settingsView
         ) : activeView === 'meals' ? (
           <MealsView
+            initialDate={dashboardDate}
             weekStartsOn={settings.weekStartsOn}
             groceryListId={settings.defaultGroceryList || 'beacon-shopping'}
           />

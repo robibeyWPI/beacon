@@ -92,6 +92,7 @@ const settings = {
   advancedDashboard: false,
   screenSaverEnabled: true,
   screenSaverMode: 'clock',
+  dimEnabled: true,
   dimTimeout: 5,
   screenSaverTimeout: 5,
   alwaysOnDisplay: false,
@@ -175,6 +176,14 @@ function renderSettings(members: FamilyMember[] = []) {
   );
   return { onUpdateSettings, onUpdateMember, onAddMember };
 }
+
+it('toggles dimming independently of the screen saver', () => {
+  const { onUpdateSettings } = renderSettings();
+  fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Dim Screen' }));
+  expect(onUpdateSettings).toHaveBeenCalledWith({ dimEnabled: false });
+  expect(screen.getByRole('checkbox', { name: 'Screen Saver' })).toBeChecked();
+});
 
 describe('Settings → Display → Guest PIN', () => {
   afterEach(() => {

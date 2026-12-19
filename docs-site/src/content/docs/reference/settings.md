@@ -81,8 +81,9 @@ Generated from `src/hooks/useSettings.ts`, the English UI strings, and the Home 
 
 | Setting | Label | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `screenSaverEnabled` | Screen Saver | `boolean` | true | After idle, dims the screen and then shows a clock or your photos |
+| `screenSaverEnabled` | Screen Saver | `boolean` | true | Show a clock or photos after inactivity |
 | `screenSaverMode` | Screen Saver Mode | `'clock' / 'photos' / 'photos_clock'` | clock | Photo modes use the Photos source, slideshow interval, and transition. If no photos load, the clock is shown. Uses add-on option `screen_saver_mode` when Home Assistant provides it. |
+| `dimEnabled` | Dim Screen | `boolean` | true | Darken the dashboard or screen saver after inactivity |
 | `dimTimeout` | Dim After | `number` | 5 minutes | Minutes of inactivity before dimming |
 | `screenSaverTimeout` | Screen Saver After | `number` | 5 minutes | Minutes before screen saver activates. Uses add-on option `screen_saver_timeout` when Home Assistant provides it. |
 | `alwaysOnDisplay` | Always-On Display | `boolean` | false | Prevent screen from sleeping |

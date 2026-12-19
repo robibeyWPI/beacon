@@ -62,6 +62,20 @@ describe('dashboard event fetch range (issue 62)', () => {
     expect(friday).toEqual(saturday);
   });
 
+  it('covers all seven days after the selected date in the Classic week column', () => {
+    const saturday = addDays(NOW, 1);
+    const input = {
+      activeView: 'dashboard',
+      dashboardDate: saturday,
+      includeDashboardWeek: true,
+      visibleWeekStart: NOW,
+      weekStartsOn: 0 as const,
+    };
+    const ranges = rangesForView(input);
+    expect(covers(ranges, addDays(saturday, 7))).toBe(true);
+    expect(rangesForView({ ...input, dashboardDate: NOW })).toEqual(ranges);
+  });
+
   it('follows the calendar week when that view is active, including a Monday start', () => {
     const mondayStart = new Date(2026, 10, 16); // Monday
     const ranges = rangesForView({

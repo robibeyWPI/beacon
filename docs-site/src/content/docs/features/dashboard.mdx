@@ -32,19 +32,19 @@ The Family layout is a per-member calendar view designed for a family command ce
 
 - **Top bar**: The current time (styled in the theme's accent color), the date, and a compact weather widget. Clicking the weather widget opens the full weather view.
 - **Main area**: One column per family member. Each column shows the member's avatar, their name (color-coded to match their assigned color), and their calendar events for the day. Only members with a `calendar_entity` assigned in **Settings > Family Members** get a column. Events that don't match any member's calendar appear in an **"Other"** column.
-- **Sidebar** (300px, right side): Contains the **Menu** widget (today's meals from AnyList) and the **Tasks** widget (todo items from Home Assistant or chores). If you turn on **Expiring products** or **Low stock** under **Settings → Integrations → Grocy**, those cards also appear here. See [Grocery](/docs/features/grocery/).
+- **Sidebar** (300px, right side): Contains the **Menu** widget (the selected day’s meals) and the **Tasks** widget (todo items from Home Assistant or chores). If you turn on **Expiring products** or **Low stock** under **Settings → Integrations → Grocy**, those cards also appear here. See [Grocery](/docs/features/grocery/).
 
 ### Classic
 
-The original three-column layout:
+Use the arrows beside the date to browse days. Tap **Today** to return to the current date.
 
-| Section | Position | Contents |
-|---------|----------|----------|
-| **Left** | Left column | Large clock, date, personalized greeting |
-| **Center** | Middle column | Today's events list |
-| **Right** | Right column | Weather, task checklist, countdown widget |
+| Column | Contents |
+|--------|----------|
+| Left | Events on the selected day |
+| Center | The next seven days, starting the day after the selected date |
+| Right | Meals and tasks for the selected day |
 
-Good for simple setups where per-member calendar columns are not needed.
+The clock, weather and live sensors continue to show current conditions.
 
 ### Compact
 
@@ -79,7 +79,7 @@ To assign a calendar to a family member, go to **Settings > Family Members**, ed
 
 ![Menu widget showing today's meals (demo data)](/docs/images/screenshots/meals.png)
 
-The meal plan widget appears in the sidebar (Family layout) or the right column (Classic layout). It shows today's planned meals:
+The meal plan widget appears in the sidebar (Family layout) or the right column (Classic layout). It shows planned meals for the selected date, including any [Mealie](/docs/features/meals/) entries.
 
 | Meal | Icon |
 |------|------|
@@ -88,7 +88,7 @@ The meal plan widget appears in the sidebar (Family layout) or the right column 
 | Dinner | Moon |
 | Snack | Apple |
 
-The card stays visible when today has no meals, with an **Add meal** row for each type so you can add one from the dashboard. Tap a row to edit it, or **Plan the week** to open the [Meals](/docs/features/meals/) week view. You can also fill the plan from Beacon's MCP tools or the AnyList sync script.
+The card stays visible when the selected day has no meals, with an **Add meal** row for each type so you can add one from the dashboard. Tap a row to edit a meal for that date. Save your changes before switching days. **Plan the week** opens [Meals](/docs/features/meals/) on the week containing the selected date. You can also fill the plan from Beacon's MCP tools or the AnyList sync script.
 
 ---
 
@@ -125,7 +125,9 @@ The weather data comes from whatever weather entity you configure (Met.no, OpenW
 
 ## Task checklist
 
-Below the weather widget, a task checklist shows today's chores. Each task displays:
+The task list follows the selected day. Undated open tasks remain visible and overdue tasks stay on today’s list. When no tasks are listed, Beacon shows chores for that day. Check-offs record the current time, so other dates are read-only. Return to **Today** to check off a task or chore.
+
+Each task displays:
 
 - A **checkbox** that you can tap to mark the chore complete
 - The **chore icon** (emoji) and **chore name**
@@ -207,6 +209,6 @@ The clock uses the browser's local time, not Home Assistant's time. Make sure th
 
 ### "Nothing on the calendar today" even though events exist
 
-1. Events are filtered to today's date using the browser's local date
+1. Check the date at the top of the dashboard and tap **Today** to return to the current day
 2. If the browser's timezone differs from your HA timezone, events may appear on the wrong day
 3. Verify events exist for today in the Calendar view

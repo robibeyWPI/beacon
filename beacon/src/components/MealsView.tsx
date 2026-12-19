@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays } from 'date-fns';
+import { addDays, differenceInCalendarWeeks } from 'date-fns';
 import { useLocalCalendarDay, useTodayAnchor } from '../hooks/useLocalCalendarDay';
 import { addCalendarDays, localDayKey } from '../api/date-keys';
 import { addIngredientsToGroceryList } from '../api/grocery-write';
@@ -12,6 +12,7 @@ import { MealSlotEditor } from './meals/MealSlotEditor';
 import { MealieMealRow } from './meals/MealieMealRow';
 
 interface MealsViewProps {
+  initialDate?: Date;
   weekStartsOn?: 0 | 1;
   groceryListId?: string;
 }
@@ -31,7 +32,7 @@ function formatDayKey(dayKey: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 
-export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' }: MealsViewProps) {
+export function MealsView({ initialDate, weekStartsOn = 0, groceryListId = 'beacon-shopping' }: MealsViewProps) {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : lang;
   const {
@@ -41,7 +42,9 @@ export function MealsView({ weekStartsOn = 0, groceryListId = 'beacon-shopping' 
     deleteMeal,
     saveRecipe,
   } = useMealPlans();
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [weekOffset, setWeekOffset] = useState(() => (
+    initialDate ? differenceInCalendarWeeks(initialDate, new Date(), { weekStartsOn }) : 0
+  ));
   const [selection, setSelection] = useState<{ date: string; mealType: MealType } | null>(null);
   // Offset 0 is this week and follows today. Next/previous week stays put overnight.
   const todayDate = useLocalCalendarDay();

@@ -33,11 +33,11 @@ describe('useMealPlans today', () => {
     const { result } = renderHook(() => useMealPlans());
 
     await waitFor(() => {
-      expect(result.current.todaysMenu.meals).toHaveLength(1);
+      expect(result.current.dayMenu.meals).toHaveLength(1);
     });
 
-    expect(result.current.todaysMenu.date).toBe('2026-11-20');
-    expect(result.current.todaysMenu.meals[0]).toMatchObject({
+    expect(result.current.dayMenu.date).toBe('2026-11-20');
+    expect(result.current.dayMenu.meals[0]).toMatchObject({
       date: '2026-11-20',
       name: 'Tacos',
     });
@@ -74,11 +74,11 @@ describe('useMealPlans New York evening', () => {
     const { result } = renderHook(() => useMealPlans());
 
     await waitFor(() => {
-      expect(result.current.todaysMenu.meals).toHaveLength(1);
+      expect(result.current.dayMenu.meals).toHaveLength(1);
     });
 
-    expect(result.current.todaysMenu.date).toBe('2026-11-20');
-    expect(result.current.todaysMenu.meals[0]).toMatchObject({
+    expect(result.current.dayMenu.date).toBe('2026-11-20');
+    expect(result.current.dayMenu.meals[0]).toMatchObject({
       date: '2026-11-20',
       name: 'Tacos',
     });

@@ -13,10 +13,15 @@ const MEAL_ICONS: Record<MealType, string> = {
   Snack: '🍎',
 };
 
-/** Sidebar "Menu" section — today's meal plan, including empty days. */
+/** Sidebar "Menu" section — the selected day's meal plan, including empty days. */
 export function MenuCard({ context }: DashboardCardProps) {
+  // Discard an open editor when navigation changes its target date.
+  return <DayMenuCard key={context.dayMenu.date} context={context} />;
+}
+
+function DayMenuCard({ context }: Pick<DashboardCardProps, 'context'>) {
   const { t } = useTranslation();
-  const { todaysMenu, mealPlan, onPlanMeals, mealieMeals = [], mealieUnavailable = false } = context;
+  const { dayMenu, mealPlan, onPlanMeals, mealieMeals = [], mealieUnavailable = false } = context;
   const [editing, setEditing] = useState<MealType | null>(null);
 
   const mealTypeLabel = (mealType: MealType) => t(`meals.${mealType.toLowerCase()}` as 'meals.breakfast');
@@ -26,9 +31,9 @@ export function MenuCard({ context }: DashboardCardProps) {
       <h3 className="dash-sidebar-heading">{t('dashboard.menu')}</h3>
       <ul className="dash-menu-list">
         {MEAL_TYPES.map((mealType) => {
-          const meal = todaysMenu.meals.find((entry) => entry.meal_type === mealType);
+          const meal = dayMenu.meals.find((entry) => entry.meal_type === mealType);
           const overlays = mealieMeals.filter((entry) => (
-            entry.meal_type === mealType && mealieEntryCoversDay(entry, todaysMenu.date)
+            entry.meal_type === mealType && mealieEntryCoversDay(entry, dayMenu.date)
           ));
           const open = editing === mealType;
           return (
@@ -58,14 +63,14 @@ export function MenuCard({ context }: DashboardCardProps) {
               ))}
               {open && mealPlan && (
                 <MealSlotEditor
-                  date={todaysMenu.date}
+                  date={dayMenu.date}
                   mealType={mealType}
                   entry={meal}
                   recipes={mealPlan.recipes}
                   onSave={mealPlan.upsertMeal}
                   onDelete={meal
                     ? () => mealPlan.deleteMeal({
-                      date: todaysMenu.date,
+                      date: dayMenu.date,
                       meal_type: mealType,
                       id: meal.id,
                     })

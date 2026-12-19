@@ -111,6 +111,7 @@ export interface BeaconSettings {
   screenSaverEnabled: boolean;
   /** What the screensaver shows after idle. Clock matches previous versions. */
   screenSaverMode: 'clock' | 'photos' | 'photos_clock';
+  dimEnabled: boolean;
   dimTimeout: number;       // minutes
   screenSaverTimeout: number; // minutes
   alwaysOnDisplay: boolean;
@@ -238,6 +239,7 @@ function buildDefaults(): BeaconSettings {
 
     screenSaverEnabled: true,
     screenSaverMode: config.screen_saver_mode,
+    dimEnabled: true,
     dimTimeout: 5,
     screenSaverTimeout: config.screen_saver_timeout,
     alwaysOnDisplay: false,
@@ -348,6 +350,10 @@ function withUnstoredDefaults(
   settings: BeaconSettings,
   stored: Partial<BeaconSettings> | null | undefined,
 ): BeaconSettings {
+  // Before the dim toggle, turning off the saver disabled both features.
+  if (typeof stored?.dimEnabled !== 'boolean') {
+    settings = { ...settings, dimEnabled: settings.screenSaverEnabled };
+  }
   return withHomeSensors(withMagicImportDefault(withVoiceButtonDefault(settings, stored), stored));
 }
 

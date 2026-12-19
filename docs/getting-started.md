@@ -202,7 +202,7 @@ The settings view is where you configure Beacon's behavior, appearance, and inte
 
 ## Screen Saver
 
-After idle time, Beacon dims the display and then shows a screen saver. **Screen Saver After** (`screenSaverTimeout`) defaults to **5 minutes**. That value is how long Beacon waits before the screensaver itself. It is not doubled, and it is separate from **Dim After** (`dimTimeout`, also 5 minutes by default).
+In **Settings → Display**, you can turn **Screen Saver** and **Dim Screen** on or off separately. Both timers count from the last interaction and default to 5 minutes. Dimming also covers a running screen saver, so you can start a slideshow at 5 minutes and dim it at 10.
 
 **Settings → Display → Screen Saver Mode** chooses what the screensaver shows. The default is **Clock**, the moving clock Beacon has always used. **Photo slideshow** and **Photo slideshow with clock** reuse the Photos source, interval, and transition (`photoDirectory`, `photoInterval`, `photoTransition`). The clock overlay still jumps to a new position every 30 seconds. A touch, click, or key returns to the view that was open. If no photos load, or the photo source errors, the screensaver shows the clock.
 

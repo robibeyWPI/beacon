@@ -10,7 +10,7 @@ describe('MenuCard', () => {
       <MenuCard
         config={{}}
         context={{
-          todaysMenu: { date: '2026-11-20', meals: [] },
+          dayMenu: { date: '2026-11-20', meals: [] },
         } as DashboardCardContext}
       />,
     );
@@ -29,7 +29,7 @@ describe('MenuCard', () => {
       <MenuCard
         config={{}}
         context={{
-          todaysMenu: {
+          dayMenu: {
             date: '2026-12-01',
             meals: [{ date: '2026-12-01', meal_type: 'Dinner', name: 'Beacon stew' }],
           },
@@ -68,7 +68,7 @@ describe('MenuCard', () => {
       <MenuCard
         config={{}}
         context={{
-          todaysMenu: {
+          dayMenu: {
             date: '2026-12-01',
             meals: [{ date: '2026-12-01', meal_type: 'Lunch', name: 'Soup' }],
           },

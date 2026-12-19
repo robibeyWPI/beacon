@@ -92,7 +92,7 @@ describe('screen saver mode', () => {
     await idleFor(60_000);
 
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
-    expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('2:45');
+    expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('2:46');
     expect(screen.getByTestId('screensaver-clock')).toHaveTextContent('Saturday, December 12');
     expect(screen.queryByText(WEATHER)).not.toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('screen saver mode', () => {
     expect(screen.getByRole('img', { name: 'One' })).toBeInTheDocument();
     expect(screen.getByTestId('screensaver-photo')).toHaveClass('screensaver-photo--fade');
     const clock = screen.getByTestId('screensaver-clock');
-    expect(clock).toHaveTextContent('2:45');
+    expect(clock).toHaveTextContent('2:46');
     expect(clock).toHaveTextContent(WEATHER);
     expect(clock).toHaveStyle({ left: '22%', top: '29%' });
 
@@ -175,6 +175,67 @@ describe('screen saver mode', () => {
     expect(screen.getByTestId('screensaver-overlay')).toHaveAttribute('data-screensaver-mode', 'clock');
     expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('dims an active photo saver without restarting the slideshow or losing weather', async () => {
+    render(<Host mode="photos_clock" dimTimeoutMin={2} photoInterval={120} />);
+    await idleFor(60_000);
+    const photo = screen.getByTestId('screensaver-photo');
+    expect(screen.queryByTestId('screensaver-dim')).toBeNull();
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+    expect(screen.getByTestId('screensaver-photo')).toBe(photo);
+    expect(screen.getByTestId('screensaver-clock')).toHaveTextContent(WEATHER);
+    expect(getPhotos).toHaveBeenCalledTimes(1);
+
+    fireEvent.touchStart(window);
+    expect(screen.queryByTestId('screensaver-dim')).toBeNull();
+    expect(screen.queryByTestId('screensaver-overlay')).toBeNull();
+  });
+
+  it('keeps the dim layer when the saver starts, including equal deadlines', async () => {
+    const { rerender } = render(<Host screenSaverTimeoutMin={2} />);
+    await idleFor(60_000);
+    const dim = screen.getByTestId('screensaver-dim');
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBe(dim);
+    expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
+    fireEvent.click(dim);
+    rerender(<Host />);
+    await idleFor(60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+    expect(screen.getByTestId('screensaver-clock')).toBeInTheDocument();
+  });
+
+  it('allows dim only or saver only and restarts both deadlines after activity', async () => {
+    const { rerender } = render(<ScreenSaver enabled={false} dimEnabled dimTimeoutMin={1} />);
+    await idleFor(6 * 60_000);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+    expect(screen.queryByTestId('screensaver-overlay')).toBeNull();
+    rerender(<ScreenSaver dimEnabled={false} />);
+    expect(screen.queryByTestId('screensaver-dim')).toBeNull();
+    expect(screen.getByTestId('screensaver-overlay')).toBeInTheDocument();
+    fireEvent.keyDown(window);
+    rerender(<Host screenSaverTimeoutMin={10} />);
+    await idleFor(60_000);
+    fireEvent.click(screen.getByTestId('screensaver-dim'));
+    await idleFor(59_999);
+    expect(screen.queryByTestId('screensaver-dim')).toBeNull();
+    await idleFor(1);
+    expect(screen.getByTestId('screensaver-dim')).toBeInTheDocument();
+  });
+
+  it('consumes the wake key before it can activate a focused dashboard button', async () => {
+    const onKeyDown = vi.fn();
+    render(<><button onKeyDown={onKeyDown}>Next day</button><Host /></>);
+    const button = screen.getByRole('button', { name: 'Next day' });
+    button.focus();
+    await idleFor(60_000);
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(false);
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('screensaver-overlay')).toBeNull();
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalledOnce();
   });
 
   it('wakes on click and returns to the same view until the idle time passes again', async () => {

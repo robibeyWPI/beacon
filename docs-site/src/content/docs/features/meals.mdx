@@ -1,12 +1,12 @@
 ---
 title: "Meals"
-description: "Plan the week's meals in Beacon, edit today's menu on the dashboard, save recipes, and add ingredients to the grocery list."
+description: "Plan the week's meals in Beacon, edit any day's menu on the dashboard, save recipes, and add ingredients to the grocery list."
 order: 6
 ---
 
 # Meals
 
-Beacon shows today's planned meals in the **Menu** widget on the dashboard, and has a **Meals** week view in the sidebar so you can plan Breakfast, Lunch, Dinner, and Snack for the whole week. You can add, edit, or delete meals from either place, tie a meal to a Beacon recipe, and add that recipe's ingredients to the grocery list.
+Beacon shows the selected day's meals in the **Menu** widget on the dashboard, and has a **Meals** week view in the sidebar so you can plan Breakfast, Lunch, Dinner, and Snack for the whole week. You can add, edit, or delete meals from either place, tie a meal to a Beacon recipe, and add that recipe's ingredients to the grocery list.
 
 This in-app planner needs Beacon **1.48.0** or later.
 
@@ -17,15 +17,15 @@ This in-app planner needs Beacon **1.48.0** or later.
 | Dinner | 🌙 |
 | Snack | 🍎 |
 
-## Today's Menu card
+## Dashboard Menu card
 
 ![Menu widget showing today's meals (demo data)](/docs/images/screenshots/meals.png)
 
-The Menu card is on the dashboard (the sidebar in the Family layout, or the right column in Classic). It lists Breakfast, Lunch, Dinner, and Snack for today.
+The Menu card is on the dashboard (the sidebar in the Family layout, or the right column in Classic). It lists Breakfast, Lunch, Dinner, and Snack for the date shown at the top. Use the arrows beside the date to change days, or tap **Today** to return.
 
-The card stays on the dashboard even when today has no meals. Each empty row still shows **Add meal**, so you can add one without opening the week view.
+The card stays on the dashboard even when the selected day has no meals. Each empty row still shows **Add meal**, so you can add one without opening the week view.
 
-Tap a row to open the same editor used in the week view (name, notes, recipe, and add-to-grocery). **Plan the week** opens the Meals sidebar view. The dashboard re-reads the plan when you come back to the app, and every 5 minutes.
+Tap a row to open the same editor used in the week view (name, notes, recipe, and add-to-grocery). **Plan the week** opens the week containing the selected date. The dashboard re-reads the plan when you come back to the app, and every 5 minutes.
 
 Dates are local calendar days (`YYYY-MM-DD`), not UTC, so an evening in US time zones is still today.
 
@@ -105,7 +105,7 @@ A malformed plan (not a JSON array, or unreadable) is left alone and is not over
 
 ## Mealie
 
-Beacon can read a Mealie meal plan into this week grid and into today's Menu card. The meals are **read-only**. Beacon never writes them back to Mealie, and it never saves them into `beacon_meal_plans.json`. Meals you add in Beacon stay in Beacon and show next to the Mealie ones. A Mealie meal has a small **Mealie** badge. When the meal is a recipe, **Open in Mealie** opens that recipe in a new tab.
+Beacon can read a Mealie meal plan into this week grid and into the selected day's Menu card. The meals are **read-only**. Beacon never writes them back to Mealie, and it never saves them into `beacon_meal_plans.json`. Meals you add in Beacon stay in Beacon and show next to the Mealie ones. A Mealie meal has a small **Mealie** badge. When the meal is a recipe, **Open in Mealie** opens that recipe in a new tab.
 
 If Mealie cannot be reached, Beacon still shows its own meals and a short **Mealie unavailable** note. Turning the integration off removes the Mealie meals. Nothing is left behind, and no migration is required.
 
@@ -165,6 +165,6 @@ Beacon's grocery integration works with Grocy, but Grocy's own meal plan doesn't
 
 ## Troubleshooting
 
-**The Menu card shows empty rows.** Nothing is planned for today. Tap **Add meal** on a row, or open **Meals** in the sidebar. Dates are `YYYY-MM-DD` local calendar days.
+**The Menu card shows empty rows.** Nothing is planned for the selected day. Tap **Add meal** on a row, or open **Meals** in the sidebar. Dates are `YYYY-MM-DD` local calendar days.
 
 **Meals show on the wrong day in the evening.** Versions before 1.40.1 compared meal dates against UTC, so in US time zones the widget could jump to tomorrow's meals in the afternoon or evening. Update to the latest version.

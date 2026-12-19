@@ -9,15 +9,18 @@ export function TasksCard({ context }: DashboardCardProps) {
   const { t } = useTranslation();
   const { todoItems, onToggleTodo, taskmateUsers, filteredChores, completedChoreIds, onToggleChore, members, guestCheckedChoreIds } = context;
 
+  // A check-off records the current time, so other days are previews.
+  const preview = context.isViewingToday === false;
   return (
     <section className="dash-sidebar-section">
-      <h3 className="dash-sidebar-heading">{t('dashboard.tasks')}</h3>
+      <h3 className="dash-sidebar-heading">{t(preview ? 'dashboard.tasksReadOnly' : 'dashboard.tasks')}</h3>
       {todoItems.length > 0 ? (
-        <TaskGroups items={todoItems} users={taskmateUsers} onToggleTodo={onToggleTodo} />
+        <TaskGroups items={todoItems} users={taskmateUsers} onToggleTodo={preview ? undefined : onToggleTodo} />
       ) : (
         <TaskChecklist
           chores={filteredChores}
           completedIds={completedChoreIds}
+          readOnly={preview}
           onToggle={onToggleChore}
           members={members}
           guestCheckedIds={guestCheckedChoreIds}
@@ -41,7 +44,7 @@ function TaskRow({
       <button
         type="button"
         className={`task-checkbox${done ? ' task-checkbox--checked' : ''}`}
-        disabled={done}
+        disabled={done || !onToggleTodo}
         onClick={() => onToggleTodo?.(item.uid, item.status, item.listId)}
         aria-label={done ? t('dashboard.completedItem', { name: item.summary }) : t('dashboard.completeItem', { name: item.summary })}
       >

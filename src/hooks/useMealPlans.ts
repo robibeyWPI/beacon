@@ -41,7 +41,7 @@ function asEntries(plan: Array<Record<string, unknown>>): MealPlanEntry[] {
  * Saves are read-modify-write against the store, with an optimistic local update.
  * An empty week is never written over meals that are already stored.
  */
-export function useMealPlans() {
+export function useMealPlans(menuDate = localDayKey()) {
   const [entries, setEntries] = useState<MealPlanEntry[]>([]);
   const [recipes, setRecipes] = useState<BeaconRecipe[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -221,23 +221,19 @@ export function useMealPlans() {
     });
   }, [enqueue]);
 
-  // Stored plans are local YYYY-MM-DD keys. UTC's date rolls to tomorrow
-  // after 17:00 in UTC-7 (America/Phoenix), which would show the wrong day.
-  const todayStr = localDayKey();
-
-  const todaysMenu: DayMenu = useMemo(() => {
+  const dayMenu: DayMenu = useMemo(() => {
     const meals = entries
-      .filter((entry) => entry.date === todayStr)
+      .filter((entry) => entry.date === menuDate)
       .sort((a, b) => {
         const order = { Breakfast: 0, Lunch: 1, Dinner: 2, Snack: 3 };
         return (order[a.meal_type] ?? 4) - (order[b.meal_type] ?? 4);
       });
-    return { date: todayStr, meals };
-  }, [entries, todayStr]);
+    return { date: menuDate, meals };
+  }, [entries, menuDate]);
 
   return {
     entries,
-    todaysMenu,
+    dayMenu,
     recipes,
     loaded,
     refresh,

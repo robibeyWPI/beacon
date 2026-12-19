@@ -6,7 +6,7 @@ import { TasksCard } from '../components/cards/TasksCard';
 import { useChores } from '../hooks/useChores';
 import type { DashboardCardContext } from '../types/dashboard-cards';
 import type { FamilyMember } from '../types/family';
-import { checklistGuestCheckedIds, planChecklistToggle } from './checklist-completion';
+import { checklistCompletedIds, checklistGuestCheckedIds, planChecklistToggle } from './checklist-completion';
 
 const parent: FamilyMember = {
   id: 'parent',
@@ -24,6 +24,19 @@ const ada: FamilyMember = {
 };
 
 describe('dashboard and calendar guest check-off', () => {
+  it('shows daily completions and guest labels only on the selected chore day', () => {
+    const scope = {
+      chores: [{ id: 'trash', assigned_to: ['ada'], frequency: 'daily' as const }],
+      members: [ada],
+      guestActive: true,
+      completions: [{ chore_id: 'trash', member_id: 'ada', completed_at: '2026-11-21T12:00:00', by: 'guest' }],
+    };
+    for (const ids of [checklistCompletedIds, checklistGuestCheckedIds]) {
+      expect(ids({ ...scope, choreDay: '2026-11-21' })).toContain('trash');
+      expect(ids({ ...scope, choreDay: '2026-11-22' })).not.toContain('trash');
+    }
+  });
+
   it('records by: guest on the assignee and labels both task lists', async () => {
     const user = userEvent.setup();
     const { result } = renderHook(() => useChores());

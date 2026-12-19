@@ -46,11 +46,12 @@ function chartInput(
   chore: ChecklistChore,
   memberId: string,
   completions: readonly ChecklistCompletion[],
+  choreDay?: string,
 ) {
   const resetTime = getChoreResetTime();
   return {
     chore,
-    choreDay: choreDayKey(undefined, null, resetTime),
+    choreDay: choreDay ?? choreDayKey(undefined, null, resetTime),
     completions,
     memberId: chore.assigned_to.length === 0 ? null : memberId,
     timeZone: null,
@@ -64,11 +65,12 @@ export function checklistCompletedIds(input: {
   members: readonly ChecklistMember[];
   completions: readonly ChecklistCompletion[];
   guestActive: boolean;
+  choreDay?: string;
 }): Set<string> {
   const ids = new Set<string>();
   for (const chore of input.chores) {
     const memberId = checklistToggleMemberId(chore, input.members, input.guestActive);
-    if (choreDayStatus(chartInput(chore, memberId, input.completions)).state === 'done') {
+    if (choreDayStatus(chartInput(chore, memberId, input.completions, input.choreDay)).state === 'done') {
       ids.add(chore.id);
     }
   }
@@ -80,11 +82,12 @@ export function checklistGuestCheckedIds(input: {
   members: readonly ChecklistMember[];
   completions: readonly ChecklistCompletion[];
   guestActive: boolean;
+  choreDay?: string;
 }): Set<string> {
   const ids = new Set<string>();
   for (const chore of input.chores) {
     const memberId = checklistToggleMemberId(chore, input.members, input.guestActive);
-    const guest = coveringCompletions(chartInput(chore, memberId, input.completions))
+    const guest = coveringCompletions(chartInput(chore, memberId, input.completions, input.choreDay))
       .some((entry) => entry.by === 'guest');
     if (guest) ids.add(chore.id);
   }

@@ -84,11 +84,11 @@ export interface DashboardCardContext {
   isDayLoaded?: (day: Date) => boolean;
   todayEvents: CalendarEvent[];
   weekEvents: { day: Date; events: CalendarEvent[] }[];
-  todaysMenu: DayMenu;
+  dayMenu: DayMenu;
   /** Read-only Mealie rows for the menu card. Never saved with Beacon meals. */
   mealieMeals?: MealieEntry[];
   mealieUnavailable?: boolean;
-  /** Present when the dashboard can edit today's meals. */
+  /** Present when the dashboard can edit the selected day's meals. */
   mealPlan?: {
     recipes: BeaconRecipe[];
     upsertMeal: (entry: MealPlanEntry) => Promise<void>;

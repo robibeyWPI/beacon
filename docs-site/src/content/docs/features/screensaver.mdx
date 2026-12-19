@@ -6,37 +6,19 @@ order: 11
 
 # Screen Saver
 
-Beacon includes a built-in screen saver to protect wall-mounted displays from burn-in and reduce brightness during idle periods. It operates in three phases.
+Under **Settings → Display**, you can turn **Screen Saver** and **Dim Screen** on or off independently. Both timers start at the last interaction. Dimming adds a dark layer over whatever Beacon is showing, including a running clock or photo slideshow.
 
----
+## How the timers work
 
-## Three phases
+| Dim After | Screen Saver After | What you see |
+|-----------|--------------------|--------------|
+| 10 minutes | 5 minutes | The screen saver starts at 5 minutes and dims at 10. |
+| 5 minutes | 10 minutes | The dashboard dims at 5 minutes. The screen saver starts dimmed at 10. |
+| 5 minutes | 5 minutes | The screen saver starts dimmed at 5 minutes. This is the default. |
+| Dim Screen off | 5 minutes | The screen saver starts at 5 minutes and stays at normal brightness. |
+| 5 minutes | Screen Saver off | The dashboard dims at 5 minutes and stays visible. |
 
-| Phase | Trigger | What happens |
-|-------|---------|-------------|
-| **Awake** | User interaction | Normal display — Beacon UI is fully visible |
-| **Dim** | **Dim After** minutes of inactivity (default 5) | A semi-transparent dark overlay covers the screen |
-| **Screensaver** | **Screen Saver After** (`screenSaverTimeout`, default 5 minutes) | The configured screen saver replaces the UI |
-
-`screenSaverTimeout` is the number of minutes of inactivity before the screensaver phase. The default is **5**. It is not doubled, and it does not set the dim delay. **Dim After** (`dimTimeout`) is a separate setting that also defaults to 5 minutes.
-
-Both timers count from the last interaction, and Beacon checks them every 10 seconds. With both at their default of 5 minutes, the screensaver appears at 5 minutes and the dim step is skipped. To see the dim step first, set **Screen Saver After** higher than **Dim After**, for example dim at 5 and the screensaver at 10.
-
----
-
-## Dim mode
-
-After **Dim After** minutes of no interaction (default 5), a dark overlay fades in over the entire UI. The underlying Beacon interface is still partially visible but significantly dimmed.
-
-- The overlay is a full-screen `div` with a dark background
-- Clicking anywhere on the overlay immediately wakes the display (returns to Awake phase)
-
-**Purpose**: Reduces the overall brightness of the display, which:
-- Reduces ambient light in the room
-- Saves power on LCD and OLED displays
-- Extends the lifespan of the display panel
-
----
+Turning off either option preserves its delay. If you previously turned off the combined screen saver setting, both options stay off after the update.
 
 ## Screen saver modes
 
@@ -86,7 +68,7 @@ This ensures no single pixel group is illuminated for extended periods.
 
 ## Waking the display
 
-Any user interaction immediately returns to the Awake phase:
+Any user interaction immediately removes the dim layer and returns to the previous view:
 
 | Input | Wakes display? |
 |-------|---------------|
@@ -96,13 +78,17 @@ Any user interaction immediately returns to the Awake phase:
 | Touch start | Yes |
 | Scroll | Yes |
 
-All event listeners use `{ passive: true }` to avoid interfering with normal input handling.
+The first keypress wakes the display without activating a button behind the dim layer or screen saver.
 
 The idle timer resets on every interaction, so continuous use keeps the display awake indefinitely.
 
 An intercom call wakes the display immediately. While a call is ringing (incoming or outgoing), connecting, or in progress — including Pop In — the dim overlay and the screensaver stay off on the main dashboard and on Kid Display. When the call ends, the idle timer starts again from that moment.
 
-The Android app keeps the screen on (`FLAG_KEEP_SCREEN_ON`) so the tablet's own sleep timer does not turn the panel off before these phases run. Turn off a screensaver built into the tablet or a kiosk app (such as Portal or Immortal) and let Beacon dim the display.
+### Android and browser sleep
+
+The Android app keeps the screen on while Beacon is in the foreground. **Always-On Display** appears checked and locked in the app. You can leave the tablet's system timeout unchanged. Android resumes its normal sleep behavior when Beacon goes into the background. If the tablet runs another kiosk app or screen saver, disable that app's idle timer to avoid competing displays.
+
+In a supported browser, enable **Always-On Display** to request a screen wake lock. The browser needs a secure page (usually HTTPS) and a visible tab. Power saving or browser policy can deny the request. Beacon requests the lock again when you return to the tab.
 
 ---
 
@@ -118,8 +104,9 @@ The screen saver settings are under **Settings → Display**:
 
 | Setting | Default | What it does |
 |---------|---------|-------------|
-| **Screen Saver** | On | Turns the dim and screensaver phases on or off |
+| **Screen Saver** | On | Shows the clock or slideshow after inactivity |
 | **Screen Saver Mode** | Clock | Clock, photo slideshow, or photo slideshow with a clock. Photo modes use the Photos source, interval, and transition. |
+| **Dim Screen** | On | Darkens the display after inactivity, even while the screen saver is running. |
 | **Dim After** | 5 minutes | Minutes of inactivity before the dim overlay (1–30). This is `dimTimeout`. It is not `screenSaverTimeout`. |
 | **Screen Saver After** | 5 minutes | `screenSaverTimeout`. Minutes of inactivity before the screensaver (5–60, in steps of 5). The default is 5. |
 
@@ -134,7 +121,7 @@ See the [settings reference](/docs/reference/settings/) for every display settin
 
 ## Disabling the screen saver
 
-Turn off **Settings → Display → Screen Saver**. Neither the dim overlay nor the clock or photo slideshow appears while it's off.
+Turn off **Settings → Display → Screen Saver** to stop the clock or slideshow. Turn off **Dim Screen** as well to keep the dashboard at normal brightness.
 
 ---
 
@@ -156,7 +143,7 @@ The photo modes fall back to the clock when the Photos source returns nothing or
 
 ### Clock position does not change
 
-The anti-burn-in repositioning happens every 30 seconds. Wait at least 30 seconds on the screensaver phase to see the clock move. The movement is a jump (not a slide), so it may be subtle if the new position is close to the previous one.
+The anti-burn-in repositioning happens every 30 seconds. Wait at least 30 seconds while the screen saver is running to see the clock move. The movement is a jump (not a slide), so it may be subtle if the new position is close to the previous one.
 
 ### Display still shows burn-in marks
 

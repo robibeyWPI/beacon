@@ -128,10 +128,9 @@ export function DashboardView({
     : chores;
 
   const { byMember, other } = useFamilyEvents(events, members, selectedDate);
-  const mealPlans = useMealPlans();
-  const { todaysMenu } = mealPlans;
-  const todayKey = localDayKey(today);
-  const mealie = useMealieMeals(todayKey, todayKey);
+  const selectedKey = localDayKey(selectedDate);
+  const mealPlans = useMealPlans(selectedKey);
+  const mealie = useMealieMeals(selectedKey, selectedKey);
   const addIngredients = useCallback(async (ingredients: string[]) => {
     await addIngredientsToGroceryList(ingredients, groceryListId);
   }, [groceryListId]);
@@ -149,9 +148,9 @@ export function DashboardView({
   }, [events, selectedDate]);
 
   // Group the next 7 days of events for the Classic "This Week" column
-  // (starts tomorrow — today is covered by the Today column)
+  // Start after the selected day so it never appears in both columns.
   const weekEvents = useMemo(() => {
-    const start = addDays(today, 1);
+    const start = addDays(selectedDate, 1);
     return Array.from({ length: 7 }, (_, i) => {
       const day = addDays(start, i);
       const dayEvents = events
@@ -159,7 +158,7 @@ export function DashboardView({
         .sort((a, b) => a.start.localeCompare(b.start));
       return { day, events: dayEvents };
     });
-  }, [events, today]);
+  }, [events, selectedDate]);
 
   const context: DashboardCardContext = {
     now,
@@ -182,7 +181,7 @@ export function DashboardView({
     isDayLoaded,
     todayEvents,
     weekEvents,
-    todaysMenu,
+    dayMenu: mealPlans.dayMenu,
     mealieMeals: mealie.entries,
     mealieUnavailable: mealie.unavailable,
     mealPlan: {

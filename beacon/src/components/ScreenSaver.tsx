@@ -14,10 +14,9 @@ import type { PhotoTransition } from '../types/photos';
 const POSITION_INTERVAL = 30_000; // move clock every 30s
 const PHOTO_SOURCES = ['ha_media', 'local', 'google_photos'] as const;
 
-type Phase = 'awake' | 'dim' | 'screensaver';
-
 interface ScreenSaverProps {
   enabled?: boolean;
+  dimEnabled?: boolean;
   dimTimeoutMin?: number;
   /** Minutes of inactivity before the screensaver. Defaults to 5, matching `screenSaverTimeout`. */
   screenSaverTimeoutMin?: number;
@@ -38,6 +37,7 @@ interface ScreenSaverProps {
 type DisplayScreenSaverSettings = Pick<
   BeaconSettings,
   | 'screenSaverEnabled'
+  | 'dimEnabled'
   | 'dimTimeout'
   | 'screenSaverTimeout'
   | 'screenSaverMode'
@@ -60,6 +60,7 @@ export function DisplayScreenSaver({
   return (
     <ScreenSaver
       enabled={settings.screenSaverEnabled}
+      dimEnabled={settings.dimEnabled}
       dimTimeoutMin={settings.dimTimeout}
       screenSaverTimeoutMin={settings.screenSaverTimeout}
       mode={settings.screenSaverMode}
@@ -75,6 +76,7 @@ export function DisplayScreenSaver({
 
 export function ScreenSaver({
   enabled = true,
+  dimEnabled = enabled,
   dimTimeoutMin = 5,
   screenSaverTimeoutMin = 5,
   mode = 'clock',
@@ -86,23 +88,18 @@ export function ScreenSaver({
   suppressed = false,
 }: ScreenSaverProps) {
   const requestedMode = normalizeScreenSaverMode(mode);
-  const [phase, setPhase] = useState<Phase>('awake');
+  const [idleMs, setIdleMs] = useState(0);
   const [photoFallback, setPhotoFallback] = useState(false);
-  const releasedSuppressionRef = useRef(false);
   const [now, setNow] = useState(new Date());
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const lastActivityRef = useRef(Date.now());
 
-  const dimAfterMs = dimTimeoutMin * 60 * 1000;
-  const screenSaverAfterMs = screenSaverTimeoutMin * 60 * 1000;
-  const photosRequested = screenSaverModeShowsPhotos(requestedMode);
-  const showPhotos = phase === 'screensaver' && photosRequested && !photoFallback;
-  const showClock = phase === 'screensaver' && (!showPhotos || requestedMode === 'photos_clock');
-
-  const wake = useCallback(() => {
-    lastActivityRef.current = Date.now();
-    setPhase('awake');
-  }, []);
+  const dimAfterMs = dimEnabled ? dimTimeoutMin * 60_000 : Infinity;
+  const screenSaverAfterMs = enabled ? screenSaverTimeoutMin * 60_000 : Infinity;
+  const dimmed = !suppressed && idleMs >= dimAfterMs;
+  const showSaver = !suppressed && idleMs >= screenSaverAfterMs;
+  const showPhotos = showSaver && screenSaverModeShowsPhotos(requestedMode) && !photoFallback;
+  const showClock = showSaver && (!showPhotos || requestedMode === 'photos_clock');
 
   const onPhotosUnavailable = useCallback(() => {
     setPhotoFallback(true);
@@ -110,61 +107,60 @@ export function ScreenSaver({
 
   useEffect(() => {
     setPhotoFallback(false);
-  }, [requestedMode]);
+  }, [requestedMode, showSaver]);
 
-  useEffect(() => {
-    if (phase !== 'screensaver') setPhotoFallback(false);
-  }, [phase]);
+  // Calls and parent settings pause both timers. Start fresh when they close.
+  const paused = suppressed || (!enabled && !dimEnabled);
+  useLayoutEffect(() => {
+    lastActivityRef.current = Date.now();
+    setIdleMs(0);
+  }, [paused]);
 
-  // Listen for user interaction globally
-  useEffect(() => {
-    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'];
-    events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, wake));
-    };
-  }, [wake]);
-
-  // Idle timer — check every 10 seconds
-  useEffect(() => {
-    if (!enabled || suppressed) return;
-
+  // Both deadlines count from the same interaction. Only schedule the next
+  // one, and stop checking once the last enabled deadline has passed.
+  useLayoutEffect(() => {
+    if (paused) return;
+    let timer: number | undefined;
+    let waitingForFirst = false;
     const check = () => {
       const idle = Date.now() - lastActivityRef.current;
-      if (idle >= screenSaverAfterMs) {
-        setPhase('screensaver');
-      } else if (idle >= dimAfterMs) {
-        setPhase('dim');
+      waitingForFirst = idle < Math.min(dimAfterMs, screenSaverAfterMs);
+      setIdleMs(waitingForFirst ? 0 : idle);
+      const next = Math.min(
+        idle < dimAfterMs ? dimAfterMs : Infinity,
+        idle < screenSaverAfterMs ? screenSaverAfterMs : Infinity,
+      );
+      timer = Number.isFinite(next) ? window.setTimeout(check, next - idle) : undefined;
+    };
+    const wake = (event: Event) => {
+      lastActivityRef.current = Date.now();
+      // While awake, the pending check will account for new activity.
+      // Avoid replacing a timer on every mouse or touch movement.
+      if (waitingForFirst) return;
+      // A wake key must not activate a button still focused behind the overlay.
+      if (event.type === 'keydown') {
+        event.preventDefault();
+        event.stopPropagation();
       }
+      window.clearTimeout(timer);
+      check();
     };
 
-    const interval = setInterval(check, 10_000);
-    return () => clearInterval(interval);
-  }, [enabled, suppressed, dimAfterMs, screenSaverAfterMs]);
-
-  // Wake before paint so a call does not flash the saver. Clearing the hold
-  // restarts the idle window; a long call must not count as idle time.
-  useLayoutEffect(() => {
-    if (!enabled) {
-      setPhase('awake');
-      return;
-    }
-    if (suppressed) {
-      lastActivityRef.current = Date.now();
-      setPhase('awake');
-      releasedSuppressionRef.current = true;
-      return;
-    }
-    if (releasedSuppressionRef.current) {
-      lastActivityRef.current = Date.now();
-      setPhase('awake');
-      releasedSuppressionRef.current = false;
-    }
-  }, [enabled, suppressed]);
+    check();
+    const events = ['mousemove', 'mousedown', 'click', 'touchstart', 'touchmove', 'wheel', 'scroll'];
+    window.addEventListener('keydown', wake, true);
+    events.forEach((event) => window.addEventListener(event, wake, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', wake, true);
+      events.forEach((event) => window.removeEventListener(event, wake));
+    };
+  }, [paused, dimAfterMs, screenSaverAfterMs]);
 
   // Clock tick for screensaver
   useEffect(() => {
     if (!showClock) return;
+    setNow(new Date());
     const interval = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(interval);
   }, [showClock]);
@@ -185,47 +181,47 @@ export function ScreenSaver({
     return () => clearInterval(interval);
   }, [showClock]);
 
-  if (!enabled || phase === 'awake') return null;
-
-  if (phase === 'dim') {
-    return <div className="screensaver-dim" data-testid="screensaver-dim" onClick={wake} />;
-  }
+  if (!showSaver && !dimmed) return null;
 
   const visibleMode = showPhotos ? requestedMode : 'clock';
   const photoWeather = visibleMode === 'photos_clock' && showWeather && weatherText;
 
   return (
-    <div
-      className="screensaver-overlay"
-      data-testid="screensaver-overlay"
-      data-screensaver-mode={visibleMode}
-      onClick={wake}
-    >
-      {showPhotos && (
-        <ScreenSaverSlideshow
-          photoDirectory={photoDirectory}
-          intervalSeconds={photoInterval}
-          transition={photoTransition}
-          onUnavailable={onPhotosUnavailable}
-        />
-      )}
-      {showClock && (
+    <>
+      {showSaver && (
         <div
-          className={`screensaver-clock${photoWeather ? ' screensaver-clock--weather' : ''}`}
-          data-testid="screensaver-clock"
-          style={{
-            left: `${position.x}%`,
-            top: `${position.y}%`,
-            // Move within the space left after accounting for the entire clock and weather.
-            transform: photoWeather ? `translate(-${position.x}%, -${position.y}%)` : undefined,
-          }}
+          className="screensaver-overlay"
+          data-testid="screensaver-overlay"
+          data-screensaver-mode={visibleMode}
         >
-          <div className="screensaver-time">{format(now, 'h:mm')}</div>
-          <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
-          {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
+          {showPhotos && (
+            <ScreenSaverSlideshow
+              photoDirectory={photoDirectory}
+              intervalSeconds={photoInterval}
+              transition={photoTransition}
+              onUnavailable={onPhotosUnavailable}
+            />
+          )}
+          {showClock && (
+            <div
+              className={`screensaver-clock${photoWeather ? ' screensaver-clock--weather' : ''}`}
+              data-testid="screensaver-clock"
+              style={{
+                left: `${position.x}%`,
+                top: `${position.y}%`,
+                // Move within the space left after accounting for the entire clock and weather.
+                transform: photoWeather ? `translate(-${position.x}%, -${position.y}%)` : undefined,
+              }}
+            >
+              <div className="screensaver-time">{format(now, 'h:mm')}</div>
+              <div className="screensaver-date">{format(now, 'EEEE, MMMM d')}</div>
+              {photoWeather && <div className="photo-frame-weather">{photoWeather}</div>}
+            </div>
+          )}
         </div>
       )}
-    </div>
+      {dimmed && <div className="screensaver-dim" data-testid="screensaver-dim" />}
+    </>
   );
 }
 

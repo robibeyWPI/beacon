@@ -10,9 +10,10 @@ export interface DashboardTodoItem {
   status: 'needs_action' | 'completed';
   listId: string;
   userId?: string;
+  due?: string;
 }
 
-export function useDashboardTasks(connected: boolean, groceryListIds: string[] = []) {
+export function useDashboardTasks(connected: boolean, groceryListIds: string[] = [], selectedDay?: string) {
   const localTasks = useLocalTasks();
   const { users, listByUser, completions } = useTaskmate(connected);
   const [haItems, setHaItems] = useState<Omit<DashboardTodoItem, 'userId'>[]>([]);
@@ -43,7 +44,7 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
             const result = await callHaService('todo', 'get_items', {
               entity_id: entity.entity_id,
             }, true) as {
-              service_response?: Record<string, { items?: Array<{ uid: string; summary: string; status: string }> }>;
+              service_response?: Record<string, { items?: Array<{ uid: string; summary: string; status: string; due?: string }> }>;
             };
             const entityItems = result?.service_response?.[entity.entity_id]?.items ?? [];
             for (const item of entityItems) {
@@ -52,6 +53,7 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
                 summary: item.summary,
                 status: item.status as 'needs_action' | 'completed',
                 listId: entity.entity_id,
+                due: item.due ? localDayKey(item.due) : undefined,
               });
             }
           } catch { /* skip failed lists */ }
@@ -68,9 +70,13 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
   }, [connected, groceryListIds]);
 
   const items: DashboardTodoItem[] = useMemo(() => {
+    const today = localDayKey();
+    const day = selectedDay ?? today;
     const local: DashboardTodoItem[] = localTasks
       .getTasksForList('beacon-todo')
-      .filter(t => t.status === 'needs_action' || (t.completedAt ? isToday(t.completedAt) : false))
+      .filter(t => t.status === 'needs_action'
+        ? !t.createdAt || localDayKey(t.createdAt) <= day
+        : t.completedAt && localDayKey(t.completedAt) === day)
       .map(t => ({
         uid: t.id,
         summary: t.summary,
@@ -80,13 +86,17 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
 
     const fromHa: DashboardTodoItem[] = [];
     for (const i of haItems) {
+      // Keep overdue items on today's list. Undated open tasks span days.
+      if (selectedDay && i.due && i.due !== day && !(day === today && i.due < today)) continue;
+      if (day !== today && !i.due && i.status === 'completed') continue;
       const userId = listByUser[i.listId]?.childId;
       if (i.status === 'needs_action' || userId != null) {
         fromHa.push({ ...i, userId });
       }
     }
 
-    const done: DashboardTodoItem[] = completions.map(c => ({
+    // TaskMate only supplies todays_completions.
+    const done: DashboardTodoItem[] = (day === today ? completions : []).map(c => ({
       uid: c.uid,
       summary: c.summary,
       status: 'completed' as const,
@@ -101,7 +111,7 @@ export function useDashboardTasks(connected: boolean, groceryListIds: string[] =
       seen.add(key);
       return true;
     });
-  }, [localTasks, haItems, listByUser, completions]);
+  }, [localTasks, haItems, listByUser, completions, selectedDay]);
 
   const toggleItem = useCallback(async (uid: string, currentStatus: string, listId?: string) => {
     // Check if it's a local item
@@ -142,9 +152,4 @@ const GROCERY_KEYWORDS = [
 function isGroceryEntity(name: string): boolean {
   const lower = name.toLowerCase();
   return GROCERY_KEYWORDS.some(kw => lower.includes(kw));
-}
-
-function isToday(iso: string): boolean {
-  const today = localDayKey();
-  return today !== '' && localDayKey(iso) === today;
 }
