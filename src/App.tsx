@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { startOfWeek, startOfDay, addDays, format } from 'date-fns';
+import { startOfWeek, addDays, format } from 'date-fns';
 import { useHomeAssistant } from './hooks/useHomeAssistant';
 import { useCalendarEvents, CalendarNotSupportedError } from './hooks/useCalendarEvents';
+import { useDashboardDate } from './hooks/useDashboardDate';
 import { useEnsureEventRange } from './hooks/useEnsureEventRange';
 import { rangesForView } from './utils/event-fetch-range';
 import { useFamily } from './hooks/useFamily';
@@ -448,7 +449,7 @@ function BeaconApp({ usingBundledThisLaunch }: { usingBundledThisLaunch: boolean
   }, []);
 
   // Day currently selected on the Dashboard's day view
-  const [dashboardDate, setDashboardDate] = useState<Date>(() => startOfDay(new Date()));
+  const [dashboardDate, setDashboardDate] = useDashboardDate();
 
   // Which windows to load. The calendar week follows visibleWeekStart; the
   // month grid follows visibleMonthStart (including adjacent-month days);
